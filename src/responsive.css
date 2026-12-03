@@ -1,0 +1,437 @@
+/* Readable type scale and consistent control states across the whole page. */
+body {
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.brand-name { font-size: 18px; }
+.brand-name small { font-size: 12px; }
+.desktop-nav a,
+.desktop-nav button { font-size: 14px; }
+.local-badge,
+.menu-button,
+.menu-popover button { font-size: 13px; }
+.menu-button { min-height: 44px; padding-inline: 14px; }
+.menu-popover button { min-height: 44px; }
+
+.hero-kicker { font-size: 12px; }
+.hero h1 { font-size: 42px; }
+.hero-copy p { font-size: 15px; }
+.hero-link { min-height: 44px; font-size: 14px; }
+.route-tag { font-size: 12px; }
+.float-cost span,
+.float-trip small { font-size: 12px; }
+.float-trip b { font-size: 17px; }
+.hero-foot { font-size: 12px; }
+
+.eyebrow { font-size: 12px; }
+.section-heading h2 { font-size: 22px; }
+.section-sub { font-size: 13px; line-height: 1.6; }
+.text-button { min-height: 44px; padding-inline: 8px; font-size: 13px; }
+
+.setting-card {
+  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-rows: 26px 44px 20px;
+  column-gap: 11px;
+  min-height: 126px;
+  padding: 17px 17px 14px;
+  border-radius: 15px;
+}
+.period-card { grid-template-rows: 26px 44px 20px; }
+.setting-icon { width: 36px; height: 36px; border-radius: 11px; }
+.setting-label { font-size: 13px; }
+.money-control b { font-size: 15px; }
+.setting-control input { font-size: 23px; }
+.setting-control small { font-size: 12px; }
+.date-control input { width: 145px; font-size: 14px; }
+.date-control button { min-height: 36px; padding-inline: 10px; font-size: 12px; }
+.custom-days small { font-size: 12px; }
+.setting-hint,
+.custom-days { font-size: 12px; }
+.custom-days input { font-size: 14px; }
+.period-pills button { min-height: 36px; padding: 6px 9px; font-size: 12px; }
+.weekdays-row { gap: 18px; }
+.weekdays-row > div:first-child b { font-size: 13px; }
+.weekdays-row > div:first-child small { font-size: 12px; }
+.weekday-pills { gap: 7px; }
+.weekday-pills button { width: 40px; height: 40px; font-size: 13px; }
+.channel-select { min-height: 44px; gap: 8px; padding-inline: 12px; border-radius: 10px; }
+.channel-select select { min-width: 112px; font-size: 13px; }
+.channel-select:focus-within { border-color: #72bfb1; box-shadow: 0 0 0 3px #1da99820; }
+
+.calendar-panel { padding: 27px 29px 25px; border-radius: 18px; }
+.calendar-panel .section-heading h2 { font-size: 22px; }
+.soft-button { min-height: 44px; padding: 9px 13px; font-size: 13px; }
+.batch-title { font-size: 14px; }
+.batch-quick-buttons button { min-height: 38px; padding: 7px 12px; font-size: 12px; }
+.batch-fields label { gap: 7px; font-size: 12px; }
+.batch-fields input,
+.batch-fields select { height: 42px; padding-inline: 10px; font-size: 13px; }
+.primary-button { min-height: 44px; height: auto; padding-inline: 17px; font-size: 14px; }
+.month-control strong { min-width: 110px; font-size: 16px; }
+.icon-button { width: 44px; height: 44px; border-radius: 11px; }
+.today-button { min-height: 44px; padding-inline: 10px; font-size: 12px; }
+.weekday-name { height: 26px; font-size: 12px; }
+.calendar-day { height: 76px; padding: 8px 9px; border-radius: 10px; }
+.calendar-blank { height: 76px; }
+.day-number { font-size: 14px; }
+.day-mark,
+.ride-dots { font-size: 12px; }
+.ride-dots { right: 8px; bottom: 7px; }
+.calendar-legend { gap: 12px 18px; }
+.calendar-legend > span { font-size: 12px; }
+.data-note,
+.muted,
+.day-stats > div { font-size: 12px; }
+.mini-label { font-size: 12px; }
+.day-stats { gap: 13px; }
+.day-stats b { font-size: 13px; }
+.source-caption { font-size: 12px; }
+
+.editor-head h3 { font-size: 21px; }
+.editor-head h3 small { font-size: 13px; }
+.editor-label { font-size: 13px; }
+.status-options button { min-height: 44px; padding-inline: 5px; font-size: 12px; }
+.ride-stepper input { height: 42px; font-size: 17px; }
+.ride-stepper button { width: 42px; height: 42px; }
+.auto-caption { font-size: 12px; }
+
+.policy-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #e5ecef;
+  border-radius: 10px;
+  background: #fff;
+  color: #75869a;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .18s, background .18s, color .18s;
+}
+.policy-chip:hover { border-color: #b9ded5; background: #f5fbf9; color: #168f85; }
+.metric-top { font-size: 13px; }
+.metric-card > small { font-size: 12px; }
+.metric-bottom { font-size: 12px; }
+.target-select { min-height: 44px; height: auto; padding-inline: 12px; font-size: 13px; }
+.scenario-name b { font-size: 13px; }
+.scenario-name small { font-size: 12px; }
+.scenario-metrics { font-size: 12px; }
+.scenario-tag { font-size: 12px; }
+.chart-title b { font-size: 13px; }
+.chart-title small,
+.chart-legend span { font-size: 12px; }
+.live-status,
+.rec-cost-label,
+.rec-subline { font-size: 12px; }
+.rec-facts > div span { font-size: 12px; }
+.why-title { font-size: 12px; }
+.rec-why p { font-size: 12px; line-height: 1.6; }
+.no-pass-note { font-size: 12px; }
+.timeline-head h3 { font-size: 17px; }
+.ticket-line-title b { font-size: 13px; }
+.ticket-activation,
+.ticket-validity,
+.ticket-usage span { font-size: 12px; }
+.timeline-foot,
+.empty-timeline p { font-size: 12px; }
+.empty-timeline > b { font-size: 14px; }
+.empty-timeline button { font-size: 12px; }
+.detail-total { font-size: 12px; }
+.daily-header { font-size: 12px; }
+.daily-date b { font-size: 12px; }
+.daily-date small { font-size: 12px; }
+.mix-pass,
+.mix-normal,
+.mix-none { font-size: 12px; }
+.daily-cumulative,
+.daily-detail { font-size: 12px; }
+.policy-strip b { font-size: 13px; }
+.policy-strip p { font-size: 12px; }
+.policy-strip > button { min-height: 44px; font-size: 12px; }
+.footer { font-size: 12px; }
+.brand-mini { font-size: 12px; }
+.footer button { min-height: 40px; padding-inline: 8px; font-size: 12px; }
+.policy-modal h2 { font-size: 21px; }
+.policy-alert b,
+.policy-body article h3 { font-size: 14px; }
+.policy-alert p,
+.policy-body article p,
+.policy-disclaimer { font-size: 12px; line-height: 1.7; }
+.policy-body code { font-size: 12px; }
+.toast-warning { font-size: 13px; }
+
+button,
+summary,
+select { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled),
+summary { transition: color .18s, background-color .18s, border-color .18s, box-shadow .18s, transform .18s; }
+button:active:not(:disabled) { transform: scale(.98); }
+button:disabled { cursor: not-allowed; }
+.period-pills button:hover:not(.active),
+.weekday-pills button:hover:not(.selected),
+.status-options button:hover:not(.chosen) { border-color: #b8dcd4; background: #f6fbf9; color: #287f75; }
+.period-pills button[aria-pressed='true'],
+.weekday-pills button[aria-pressed='true'],
+.status-options button[aria-pressed='true'] { box-shadow: inset 0 0 0 1px currentColor; }
+.calendar-day:not(:disabled):focus-visible { z-index: 1; }
+.daily-row summary:hover { background: #f7fbfa; }
+
+@media (max-width: 1100px) {
+  .setting-card { padding-inline: 15px; }
+  .calendar-panel { padding: 25px 23px 22px; }
+  .calendar-layout { gap: 20px; }
+}
+
+@media (max-width: 760px) {
+  body { font-size: 15px; }
+  .topbar { height: 64px; padding-inline: 20px; }
+  .brand-name { font-size: 17px; }
+  .brand-name small { font-size: 12px; }
+  .menu-button,
+  .mobile-policy { width: 44px; height: 44px; }
+  .menu-popover button { font-size: 13px; }
+  .page-wrap { padding-inline: 18px; }
+  .hero { height: 290px; padding: 29px 25px; }
+  .hero h1 { font-size: 34px; line-height: 1.3; }
+  .hero-copy p { max-width: 310px; font-size: 13px; line-height: 1.75; }
+  .hero-link { font-size: 13px; }
+  .hero-foot { left: 25px; right: 25px; bottom: 15px; gap: 12px; font-size: 12px; }
+  .settings-section { padding-block: 30px 26px; }
+  .section-heading h2,
+  .calendar-panel .section-heading h2 { font-size: 20px; }
+  .section-sub { font-size: 13px; }
+  .eyebrow { font-size: 12px; }
+  .setting-card { min-height: 132px; padding: 15px 14px 13px; }
+  .setting-label { font-size: 13px; }
+  .setting-control input { font-size: 22px; }
+  .setting-control small,
+  .date-control button { font-size: 12px; }
+  .setting-hint { font-size: 12px; }
+  .period-pills button { min-height: 40px; font-size: 12px; }
+  .weekdays-row { align-items: flex-start; gap: 12px; }
+  .weekdays-row > div:first-child b { font-size: 13px; }
+  .weekdays-row > div:first-child small { font-size: 12px; }
+  .weekday-pills { flex: 1 0 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+  .weekday-pills button { width: 100%; height: 44px; font-size: 13px; }
+  .channel-select { min-height: 46px; margin-left: 0; }
+  .channel-select select { min-width: 120px; font-size: 13px; }
+  .calendar-panel { padding: 21px 17px 18px; }
+  .calendar-panel .section-heading { align-items: flex-start; gap: 12px; }
+  .batch-trigger { flex: none; min-height: 44px; font-size: 12px; }
+  .calendar-layout { display: block; }
+  .calendar-side { margin-top: 17px; padding: 0; border: 0; }
+  .side-card { padding: 15px; }
+  .period-rides { font-size: 27px; }
+  .day-stats { gap: 12px 16px; }
+  .day-stats > div { gap: 7px; font-size: 12px; }
+  .day-stats b { font-size: 12px; }
+  .source-caption { font-size: 12px; }
+  .month-control { gap: 8px; }
+  .month-control strong { min-width: 104px; font-size: 15px; }
+  .today-button { font-size: 12px; }
+  .calendar-grid { gap: 4px; }
+  .weekday-name { height: 24px; font-size: 12px; }
+  .calendar-day { height: 70px; padding: 7px 5px; border-radius: 8px; }
+  .calendar-blank { height: 70px; }
+  .day-number { font-size: 13px; }
+  .day-mark { font-size: 12px; margin-top: 7px; }
+  .ride-dots { right: 4px; bottom: 5px; font-size: 12px; }
+  .calendar-legend { gap: 10px 14px; }
+  .calendar-legend > span { font-size: 12px; }
+  .data-note { font-size: 12px; }
+  .policy-chip { min-height: 40px; padding-inline: 9px; font-size: 12px; }
+  .target-select { max-width: 100%; min-height: 44px; font-size: 12px; }
+  .metric-card { min-height: 126px; padding: 14px; }
+  .metric-top { font-size: 12px; }
+  .metric-card > small { font-size: 12px; }
+  .metric-bottom { font-size: 12px; }
+  .scenario-name b { font-size: 12px; }
+  .scenario-name small { font-size: 12px; }
+  .scenario-row > strong { font-size: 14px; }
+  .scenario-tag { font-size: 12px; }
+  .chart-legend span { font-size: 12px; }
+  .recommendation-section .section-heading h2,
+  .overview-section h2,
+  .compare-panel .section-heading h2,
+  .detail-panel .section-heading h2 { font-size: 19px; }
+  .live-status { font-size: 12px; }
+  .rec-total { font-size: 36px; }
+  .rec-subline,
+  .why-title,
+  .rec-why p { font-size: 12px; }
+  .rec-facts > div span { font-size: 12px; }
+  .rec-facts > div b { font-size: 15px; }
+  .timeline-head h3 { font-size: 16px; }
+  .ticket-activation,
+  .ticket-validity,
+  .ticket-usage span { font-size: 12px; }
+  .daily-header { font-size: 12px; }
+  .daily-date b { font-size: 12px; }
+  .daily-date small,
+  .mix-pass,
+  .mix-normal,
+  .mix-none { font-size: 12px; }
+  .daily-spend { font-size: 12px; }
+  .daily-detail { font-size: 12px; }
+  .policy-strip b { font-size: 12px; }
+  .policy-strip p { font-size: 12px; }
+  .footer { font-size: 12px; }
+  .footer button { font-size: 12px; }
+  .policy-body article p,
+  .policy-alert p,
+  .policy-disclaimer { font-size: 12px; }
+  .toast-warning { font-size: 12px; }
+}
+
+@media (max-width: 540px) {
+  .topbar { height: 62px; padding-inline: 14px; }
+  .page-wrap { padding-inline: 13px; }
+  .hero { height: 285px; padding: 27px 19px 48px; }
+  .hero h1 { font-size: 31px; letter-spacing: -1px; }
+  .hero-copy p { max-width: 275px; font-size: 12px; }
+  .hero-art { right: -12%; opacity: .48; }
+  .hero-center { transform: scale(.74); }
+  .float-cost { transform: scale(.78); }
+  .float-trip { transform: scale(.78); }
+  .hero-foot { left: 19px; right: 19px; font-size: 12px; }
+  .hero-foot span:last-child { display: none; }
+  .section-heading { gap: 9px; }
+  .section-heading h2,
+  .calendar-panel .section-heading h2 { font-size: 19px; }
+  .section-sub { font-size: 12px; }
+  .settings-grid { grid-template-columns: 1fr; gap: 10px; }
+  .setting-card { min-height: 125px; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: 28px 44px 21px; padding: 16px; column-gap: 11px; }
+  .period-card { grid-template-rows: 28px 44px auto; }
+  .setting-icon { width: 38px; height: 38px; }
+  .setting-label { font-size: 14px; }
+  .setting-control input { font-size: 24px; }
+  .setting-control small { font-size: 12px; }
+  .date-control { flex-wrap: wrap; }
+  .date-control input { width: 140px; max-width: 100%; font-size: 13px; }
+  .date-control button { min-height: 40px; }
+  .setting-hint { font-size: 12px; }
+  .period-pills { flex-wrap: wrap; gap: 6px; }
+  .period-pills button { flex: 1; min-height: 42px; padding-inline: 10px; font-size: 13px; }
+  .custom-days input { width: 150px; font-size: 14px; }
+  .weekdays-row { margin-top: 18px; gap: 12px; }
+  .weekdays-row > div:first-child small { font-size: 12px; }
+  .weekday-pills { gap: 5px; }
+  .weekday-pills button { height: 44px; }
+  .channel-select { min-height: 48px; }
+  .channel-select select { font-size: 14px; }
+  .calendar-panel { padding: 19px 12px 16px; }
+  .calendar-panel .section-heading { flex-wrap: wrap; align-items: center; }
+  .calendar-panel .section-heading > div { flex: 1 1 100%; }
+  .batch-trigger { min-height: 44px; padding-inline: 12px; font-size: 13px; }
+  .batch-quick-buttons { flex-wrap: wrap; }
+  .batch-quick-buttons button { min-height: 40px; font-size: 12px; }
+  .batch-fields { align-items: stretch; }
+  .batch-fields label { flex: 1 1 calc(50% - 8px); min-width: 130px; font-size: 12px; }
+  .batch-fields input,
+  .batch-fields select { width: 100%; min-height: 44px; font-size: 12px; }
+  .batch-fields > .primary-button { width: 100%; }
+  .calendar-toolbar { margin-bottom: 10px; }
+  .month-control { gap: 4px; }
+  .month-control strong { min-width: 97px; font-size: 14px; }
+  .icon-button { width: 40px; height: 40px; }
+  .today-button { min-height: 40px; padding-inline: 5px; font-size: 12px; }
+  .calendar-grid { gap: 3px; }
+  .weekday-name { height: 23px; font-size: 12px; }
+  .calendar-day { height: 68px; padding: 6px 4px; }
+  .calendar-blank { height: 68px; }
+  .day-number { font-size: 12px; }
+  .day-mark { font-size: 12px; margin-top: 7px; }
+  .ride-dots { right: 3px; bottom: 4px; font-size: 12px; }
+  .calendar-legend { gap: 9px 12px; }
+  .calendar-legend > span { font-size: 12px; }
+  .side-card { grid-template-columns: 90px minmax(0, 1fr); gap: 4px 10px; padding: 14px; }
+  .side-card .mini-label { grid-column: 1; }
+  .period-rides { grid-column: 1; grid-row: 2; font-size: 25px; }
+  .side-card > .muted { grid-column: 1; grid-row: 3; font-size: 12px; }
+  .day-stats { grid-column: 2; grid-row: 1 / 4; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
+  .day-stats > div { gap: 5px; font-size: 12px; }
+  .day-stats b { font-size: 12px; }
+  .source-caption { grid-column: 1 / 3; font-size: 12px; }
+  .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .metric-card { min-height: 135px; padding: 12px 11px; }
+  .metric-top { align-items: flex-start; gap: 6px; font-size: 12px; }
+  .metric-card > strong { font-size: 22px; }
+  .metric-card > small { font-size: 12px; line-height: 1.45; }
+  .metric-bottom { gap: 4px; font-size: 12px; }
+  .policy-chip { min-height: 40px; font-size: 12px; }
+  .compare-panel .section-heading { align-items: flex-start; flex-wrap: wrap; }
+  .target-select { flex: 1 1 100%; width: 100%; font-size: 13px; }
+  .scenario-row { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; padding: 11px 9px; }
+  .scenario-name b { font-size: 12px; }
+  .scenario-name small { font-size: 12px; }
+  .scenario-row > strong { font-size: 13px; }
+  .scenario-tag { grid-column: 2 / 4; font-size: 12px; }
+  .live-status { white-space: normal; text-align: right; font-size: 12px; }
+  .recommendation-grid { gap: 12px; }
+  .recommendation-card { padding: 19px 16px; }
+  .rec-total { font-size: 34px; }
+  .rec-facts { gap: 14px 9px; }
+  .rec-facts > div span { font-size: 12px; }
+  .rec-facts > div b { font-size: 14px; }
+  .timeline-card { min-height: 0; padding: 18px 16px; }
+  .daily-header { display: none; }
+  .daily-row summary { grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr) auto 18px; gap: 6px; min-height: 58px; padding: 8px 5px; }
+  .daily-date b { font-size: 12px; }
+  .daily-date small { font-size: 12px; }
+  .daily-mix { gap: 3px; }
+  .mix-pass,
+  .mix-normal,
+  .mix-none { font-size: 12px; padding: 4px 5px; }
+  .daily-spend { font-size: 12px; }
+  .daily-detail { margin: 0 4px 9px; gap: 8px 12px; font-size: 12px; }
+  .policy-strip { align-items: flex-start; }
+  .policy-strip p { font-size: 12px; }
+  .policy-strip > button { min-width: 44px; justify-content: center; }
+  .footer { gap: 8px; font-size: 12px; }
+  .footer span:nth-child(2) { flex: 1; }
+  .footer > span:last-child { margin-left: 0; }
+  .policy-modal h2 { font-size: 18px; }
+  .policy-body article p,
+  .policy-alert p,
+  .policy-disclaimer { font-size: 12px; }
+}
+
+@media (max-width: 380px) {
+  .topbar { padding-inline: 12px; }
+  .page-wrap { padding-inline: 11px; }
+  .hero { padding-inline: 16px; }
+  .hero h1 { font-size: 29px; }
+  .hero-copy p { font-size: 12px; }
+  .hero-foot { left: 16px; right: 16px; font-size: 12px; }
+  .calendar-panel { padding-inline: 9px; }
+  .calendar-grid { gap: 2px; }
+  .calendar-day { height: 64px; padding-inline: 3px; }
+  .calendar-blank { height: 64px; }
+  .day-mark,
+  .ride-dots { font-size: 12px; }
+  .calendar-legend { gap: 8px 10px; }
+  .calendar-legend > span { font-size: 12px; }
+  .side-card { grid-template-columns: 80px minmax(0, 1fr); gap: 4px 7px; padding: 12px 10px; }
+  .day-stats { gap: 9px 5px; }
+  .day-stats > div { gap: 4px; font-size: 12px; }
+  .day-stats b { font-size: 12px; }
+  .source-caption { font-size: 12px; }
+  .metric-card { min-height: 130px; padding-inline: 9px; }
+  .metric-top { font-size: 12px; }
+  .metric-icon { flex: none; }
+  .metric-card > strong { font-size: 20px; }
+  .metric-card > small { font-size: 12px; }
+  .daily-row summary { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) auto 16px; gap: 4px; }
+  .daily-date b,
+  .mix-pass,
+  .mix-normal,
+  .mix-none { font-size: 12px; }
+  .daily-spend { font-size: 12px; }
+  .policy-chip { font-size: 12px; }
+  .footer span:nth-child(2) { font-size: 12px; }
+}
