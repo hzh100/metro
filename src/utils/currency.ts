@@ -1,3 +1,5 @@
+const moneyFormat = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 export function formatMoney(cents: number): string {
-  return new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100)
+  return moneyFormat.format(cents / 100)
 }

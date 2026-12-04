@@ -6,6 +6,9 @@ export function parseLocalDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year, month - 1, day, 12)
 }
+export function isLocalDate(value: unknown): value is string {
+  return typeof value === 'string' && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) && localDateString(parseLocalDate(value)) === value
+}
 export function addLocalDays(value: string, amount: number): string {
   const date = parseLocalDate(value); date.setDate(date.getDate() + amount); return localDateString(date)
 }
@@ -21,10 +24,10 @@ export function resolveCommuteDays(start: string, count: number, weekdays: numbe
     let status: DayStatus = holiday?.type === 'holiday' ? 'holiday' : holiday?.type === 'workday' ? 'makeup' : weekdays.includes(weekday) ? 'workday' : 'rest'
     if (override) status = override.status
     const rides = override ? override.rides : status === 'workday' || status === 'makeup' ? dailyTrips : 0
-    return { date, rides: Math.max(0, Math.floor(rides)), status, label: labelByStatus[status], isManual: Boolean(override) }
+    return { date, rides: Math.max(0, Math.floor(rides)), status, label: labelByStatus[status], isManual: Boolean(override), holidayName: holiday?.name }
   })
 }
-export function monthGrid(year: number, monthIndex: number): Array<string | null> {
-  const first = new Date(year, monthIndex, 1).getDay(); const total = new Date(year, monthIndex + 1, 0).getDate()
+export function monthGrid(year: number, monthIndex: number, weekStart = 0): Array<string | null> {
+  const first = (new Date(year, monthIndex, 1).getDay() - weekStart + 7) % 7; const total = new Date(year, monthIndex + 1, 0).getDate()
   return [...Array.from({ length: first }, () => null), ...Array.from({ length: total }, (_, i) => [year, String(monthIndex + 1).padStart(2, '0'), String(i + 1).padStart(2, '0')].join('-'))]
 }

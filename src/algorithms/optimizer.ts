@@ -1,62 +1,207 @@
 import type { CommuteDay, DailyCost, FarePolicy, MetroPass, OptimizedPlan, PaymentChannel, TicketPlan } from '../types'
-import { simulateNormalFare } from './normalFare'
-import { createPassTicket } from './passSimulation'
-interface State { cost: number; monthGross: number; monthKey: string; activeId: string | null; remaining: number; expires: string; expiredSoFar: number; tickets: TicketPlan[]; rows: DailyCost[] }
-function discount(fare: number, policy: FarePolicy): number {
-  const value = fare * policy.discountBasisPoints / 10000
-  return policy.rounding === 'ceil' ? Math.ceil(value) : policy.rounding === 'round' ? Math.round(value) : Math.floor(value)
+import { ordinaryRideCharge, simulateNormalFare } from './normalFare'
+import { createPassTicket, expirePass } from './passSimulation'
+import { addLocalDays } from '../utils/date'
+
+type Target = 'cost' | 'average' | 'waste'
+type Mode = 'flexible' | 'one-ticket'
+interface Step {
+  previous: Step | null
+  charge: number | null
+  discounted: boolean
+  purchase?: MetroPass
 }
-function keyOf(state: State, monthKey: string, gross: number): string { return [monthKey, gross, state.activeId ?? '-', state.remaining, state.expires, state.expiredSoFar].join('|') }
-/** Exact ride-by-ride dynamic programming. Future-equivalent fare and ticket states merge. */
-export function optimizeCommute(days: CommuteDay[], fareCents: number, channel: PaymentChannel, policy: FarePolicy, passes: MetroPass[], target: 'cost' | 'average' | 'waste' = 'cost'): OptimizedPlan {
+interface State {
+  cost: number
+  balance: number
+  remaining: number
+  validThrough: number
+  expiredRides: number
+  purchases: number
+  step: Step | null
+}
+
+function isBetter(a: State, b: State, target: Target, final = false) {
+  const wasteDifference = a.expiredRides - b.expiredRides + (final ? a.remaining - b.remaining : 0)
+  const costDifference = a.cost - b.cost
+  const ranking = target === 'waste' ? wasteDifference || costDifference : costDifference || wasteDifference
+  return (ranking || a.purchases - b.purchases) < 0
+}
+
+/** A feasible upper bound from fully used tickets followed by ordinary fares. */
+function costLimit(days: CommuteDay[], fareCents: number, channel: PaymentChannel, policy: FarePolicy,
+  passes: MetroPass[], baseline: number) {
+  const rides = days.flatMap((day, index) => Array<number>(day.rides).fill(index))
+  let limit = baseline
+  for (const pass of passes) {
+    const ordinary = days.map((day) => ({ ...day, rides: 0 }))
+    let ticketCost = 0
+    for (let ride = 0; ride < rides.length;) {
+      const day = rides[ride]
+      const last = rides[ride + pass.rides - 1]
+      if (last !== undefined && days[last].date <= addLocalDays(days[day].date, pass.validityDays - 1)) {
+        ticketCost += pass.priceCents
+        ride += pass.rides
+      } else {
+        ordinary[day].rides += 1
+        ride += 1
+      }
+    }
+    limit = Math.min(limit, ticketCost + simulateNormalFare(ordinary, fareCents, channel, policy).totalCents)
+  }
+  return limit
+}
+
+/**
+ * Exact dynamic programming over rides in chronological order. Each live state stores
+ * only future-relevant balances, available ticket rides and a decision backpointer.
+ * For R rides, S maximum live states and P passes, the search takes O(R × S × (P+1))
+ * time, with O(S) live states and up to O(R × S) linked decisions for reconstruction.
+ */
+export function optimizeCommute(
+  days: CommuteDay[], fareCents: number, channel: PaymentChannel, policy: FarePolicy,
+  passes: MetroPass[], target: Target = 'cost', mode: Mode = 'flexible',
+): OptimizedPlan {
+  const oneTicket = mode === 'one-ticket'
   const baseline = simulateNormalFare(days, fareCents, channel, policy)
-  let states: State[] = [{ cost: 0, monthGross: 0, monthKey: '', activeId: null, remaining: 0, expires: '', expiredSoFar: 0, tickets: [], rows: days.map((day) => ({ date: day.date, rides: day.rides, ticketRides: 0, ordinaryRides: 0, totalCents: 0, ticketCents: 0, ordinaryCents: 0, rideFaresCents: [] })) }]
-  days.forEach((day, dayIndex) => {
-    const monthKey = day.date.slice(0, 7) + ':' + (day.paymentChannel ?? channel)
-    for (let rideIndex = 0; rideIndex < day.rides; rideIndex += 1) {
-      const next = new Map<string, State>()
-      const offer = (candidate: State, gross: number) => { const key = keyOf(candidate, monthKey, gross); const old = next.get(key); if (!old || candidate.cost < old.cost) next.set(key, candidate) }
-      for (const original of states) {
-        let state = original; const gross = state.monthKey === monthKey ? state.monthGross : 0
-        if (state.activeId && state.expires < day.date) {
-          const ticket = state.tickets[state.tickets.length - 1]
-          state = { ...state, activeId: null, remaining: 0, expires: '', expiredSoFar: state.expiredSoFar + state.remaining, tickets: [...state.tickets.slice(0, -1), { ...ticket, expiredRides: ticket.expiredRides + state.remaining, remainingRides: 0 }] }
+  const monthlyRides = new Map<string, number>()
+  for (const day of days) {
+    const month = day.date.slice(0, 7)
+    monthlyRides.set(month, (monthlyRides.get(month) ?? 0) + day.rides)
+  }
+  const thresholdRides = Math.ceil(policy.thresholdCents / fareCents)
+  // Each channel has one digit in the encoded balance. At constant fare, ride counts
+  // suffice, and all counts at or above the discount threshold are interchangeable.
+  const radix = Math.min(thresholdRides, Math.max(0, ...monthlyRides.values())) + 1
+  const remainingRadix = 1 + Math.max(0, ...passes.map((pass) => pass.rides))
+  const ticketRadix = remainingRadix * (days.length + 1) * (oneTicket ? 2 : 1)
+  const canUseNumericKey = Number.isSafeInteger(radix ** 3 * ticketRadix)
+  let states = [{ cost: 0, balance: 0, remaining: 0, validThrough: -1, expiredRides: 0, purchases: 0, step: null }] as State[]
+  let month = ''
+  let monthChannels: PaymentChannel[] = []
+  const ordinaryDiscount = ordinaryRideCharge(fareCents, policy.thresholdCents, policy)
+  const upperBound = oneTicket ? Infinity : costLimit(days, fareCents, channel, policy, passes, baseline.totalCents)
+  // Relax expiry and give every ordinary ride the maximum discount for a lower bound.
+  const lowerBound = [0]
+  for (let rides = 1; rides <= baseline.rides; rides += 1) {
+    let cost = Math.min(fareCents, ordinaryDiscount) + lowerBound[rides - 1]
+    for (const pass of passes) cost = Math.min(cost, pass.priceCents + lowerBound[Math.max(0, rides - pass.rides)])
+    lowerBound.push(cost)
+  }
+  let ridesAhead = baseline.rides
+  for (const [dayIndex, day] of days.entries()) {
+    if (!day.rides) continue
+    const currentMonth = day.date.slice(0, 7)
+    const resetBalance = currentMonth !== month
+    if (resetBalance) {
+      month = currentMonth
+      monthChannels = []
+    }
+    const payWith = day.paymentChannel ?? channel
+    if (!monthChannels.includes(payWith)) monthChannels.push(payWith)
+    const channelUnit = radix ** monthChannels.indexOf(payWith)
+    const options = passes.map((pass) => {
+      const expiry = addLocalDays(day.date, pass.validityDays - 1)
+      let validThrough = dayIndex
+      while (validThrough + 1 < days.length && days[validThrough + 1].date <= expiry) validThrough += 1
+      let rides = 0
+      for (let i = dayIndex; i <= validThrough; i += 1) rides += days[i].rides
+      return { pass, validThrough, rides }
+    })
+    for (let ride = 0; ride < day.rides; ride += 1) {
+      ridesAhead -= 1
+      const next = new Map<number | string, State>()
+      const offer = (cost: number, balance: number, remaining: number, validThrough: number,
+        expiredRides: number, purchases: number, previous: Step | null, charge: number | null, discounted: boolean, purchase?: MetroPass) => {
+        // Ordinary-only is a zero-waste plan. The upper bound also uses only fully used tickets.
+        if (!oneTicket && ((target === 'waste' && expiredRides > 0) || cost + lowerBound[Math.max(0, ridesAhead - remaining)] > upperBound)) return
+        const ticketKey = ((validThrough + 1) * remainingRadix + remaining) * (oneTicket ? 2 : 1) + (oneTicket ? purchases : 0)
+        const key = canUseNumericKey ? balance * ticketRadix + ticketKey : `${balance}|${ticketKey}`
+        const existing = next.get(key)
+        if (existing) {
+          const preferred = target === 'waste' ? expiredRides - existing.expiredRides || cost - existing.cost
+            : cost - existing.cost || expiredRides - existing.expiredRides
+          if ((preferred || purchases - existing.purchases) >= 0) return
         }
-        const normalCharge = gross >= policy.thresholdCents ? discount(fareCents, policy) : fareCents
-        const normalRows = [...state.rows]; const normalRow = normalRows[dayIndex]
-        normalRows[dayIndex] = { ...normalRow, ordinaryRides: normalRow.ordinaryRides + 1, ordinaryCents: normalRow.ordinaryCents + normalCharge, totalCents: normalRow.totalCents + normalCharge, rideFaresCents: [...normalRow.rideFaresCents, normalCharge] }
-        offer({ ...state, cost: state.cost + normalCharge, monthKey, monthGross: gross + fareCents, rows: normalRows }, gross + fareCents)
-        if (state.activeId && state.remaining > 0) {
-          const tickets = state.tickets.map((ticket, index) => index === state.tickets.length - 1 ? { ...ticket, ridesUsed: ticket.ridesUsed + 1, remainingRides: ticket.remainingRides - 1, usedByDate: { ...ticket.usedByDate, [day.date]: (ticket.usedByDate[day.date] ?? 0) + 1 } } : ticket)
-          const rows = [...state.rows]; rows[dayIndex] = { ...rows[dayIndex], ticketRides: rows[dayIndex].ticketRides + 1, rideFaresCents: [...rows[dayIndex].rideFaresCents, 0] }
-          offer({ ...state, monthKey, monthGross: gross, remaining: state.remaining - 1, activeId: state.remaining === 1 ? null : state.activeId, expires: state.remaining === 1 ? '' : state.expires, tickets, rows }, gross)
-        } else {
-          for (const pass of passes) {
-            const ticket = createPassTicket(pass, day.date)
-            ticket.ridesUsed = 1; ticket.remainingRides -= 1; ticket.usedByDate[day.date] = 1
-            const rows = [...state.rows]; rows[dayIndex] = { ...rows[dayIndex], ticketRides: rows[dayIndex].ticketRides + 1, ticketCents: rows[dayIndex].ticketCents + pass.priceCents, totalCents: rows[dayIndex].totalCents + pass.priceCents, rideFaresCents: [...rows[dayIndex].rideFaresCents, 0] }
-            offer({ ...state, cost: state.cost + pass.priceCents, monthKey, monthGross: gross, activeId: ticket.remainingRides ? pass.id : null, remaining: ticket.remainingRides, expires: ticket.remainingRides ? ticket.expiryDate : '', tickets: [...state.tickets, ticket], rows }, gross)
+        next.set(key, { cost, balance, remaining, validThrough, expiredRides, purchases, step: { previous, charge, discounted, purchase } })
+      }
+      for (const previous of states) {
+        const { cost, step, purchases } = previous
+        const balance = resetBalance && ride === 0 ? 0 : previous.balance
+        const expired = previous.validThrough < dayIndex
+        const remaining = expired ? 0 : previous.remaining
+        const validThrough = expired ? -1 : previous.validThrough
+        const unused = previous.expiredRides + (expired ? previous.remaining : 0)
+        const count = Math.floor(balance / channelUnit) % radix
+        const discounted = count >= thresholdRides
+        const charge = discounted ? ordinaryDiscount : fareCents
+        const afterPayment = count < radix - 1 ? balance + channelUnit : balance
+        offer(cost + charge, afterPayment, remaining, validThrough, unused, purchases, step, charge, discounted)
+        if (remaining) {
+          offer(cost, balance, remaining - 1, remaining === 1 ? -1 : validThrough, unused, purchases, step, null, false)
+        } else if (!oneTicket || !purchases) {
+          for (const option of options) {
+            const { pass } = option
+            const usable = Math.min(pass.rides, option.rides - ride)
+            // Base fares bound the benefit from above. Paying normally can only increase later discounts.
+            if (!oneTicket && (usable * fareCents <= pass.priceCents || (target === 'waste' && usable < pass.rides))) continue
+            offer(cost + pass.priceCents, balance, pass.rides - 1, pass.rides === 1 ? -1 : option.validThrough,
+              unused, purchases + 1, step, null, false, pass)
           }
         }
       }
       states = [...next.values()]
     }
-    if (!day.rides) states = states.map((state) => state.monthKey === monthKey ? state : { ...state, monthKey, monthGross: 0 })
+  }
+
+  const eligible = oneTicket && states.some((state) => state.purchases) ? states.filter((state) => state.purchases) : states
+  const winner = eligible.reduce((best, state) => isBetter(state, best, target, true) ? state : best)
+  return buildPlan(days, winner, baseline.totalCents)
+}
+
+function buildPlan(days: CommuteDay[], winner: State, normalCents: number): OptimizedPlan {
+  const steps: Step[] = []
+  for (let step = winner.step; step; step = step.previous) steps.push(step)
+  const tickets: TicketPlan[] = []
+  const discountedPerDay: number[] = []
+  const dailyCosts = days.map((day): DailyCost => {
+    const row: DailyCost = { date: day.date, rides: day.rides, ticketRides: 0, ordinaryRides: 0, totalCents: 0, ticketCents: 0, ordinaryCents: 0, rideFaresCents: [] }
+    let discountedRides = 0
+    for (let ride = 0; ride < day.rides; ride += 1) {
+      const step = steps.pop()!
+      if (step.purchase) {
+        tickets.push(createPassTicket(step.purchase, day.date))
+        row.ticketCents += step.purchase.priceCents
+      }
+      row.rideFaresCents.push(step.charge ?? 0)
+      if (step.charge === null) {
+        row.ticketRides += 1
+        const ticket = tickets[tickets.length - 1]
+        ticket.ridesUsed += 1
+        ticket.remainingRides -= 1
+        ticket.usedByDate[day.date] = (ticket.usedByDate[day.date] ?? 0) + 1
+      } else {
+        row.ordinaryRides += 1
+        row.ordinaryCents += step.charge
+        if (step.discounted) discountedRides += 1
+      }
+    }
+    row.totalCents = row.ticketCents + row.ordinaryCents
+    discountedPerDay.push(discountedRides)
+    return row
   })
-  const endDate = days.length ? days[days.length - 1].date : ''
-  const completed = states.map((state) => ({ ...state, tickets: state.tickets.map((ticket) => ticket.expiryDate < endDate && ticket.remainingRides > 0 ? { ...ticket, expiredRides: ticket.expiredRides + ticket.remainingRides, remainingRides: 0 } : ticket) }))
-  const wasteCount = (state: State) => state.tickets.reduce((sum, ticket) => sum + ticket.expiredRides + ticket.remainingRides, 0)
-  const winner = completed.reduce((best, state) => {
-    if (target === 'waste' && wasteCount(state) !== wasteCount(best)) return wasteCount(state) < wasteCount(best) ? state : best
-    return state.cost < best.cost ? state : best
-  })
-  const tickets = winner.tickets; const ordinaryRides = winner.rows.reduce((sum, row) => sum + row.ordinaryRides, 0); const ticketRidesUsed = winner.rows.reduce((sum, row) => sum + row.ticketRides, 0)
-  const expiredRides = tickets.reduce((sum, ticket) => sum + ticket.expiredRides, 0); const remainingRides = tickets.reduce((sum, ticket) => sum + ticket.remainingRides, 0)
-  const ticketSpendCents = tickets.reduce((sum, ticket) => sum + ticket.priceCents, 0)
-  const explanation = tickets.length ? [
-    '计算周期内启用' + tickets.length + '张计次票，共覆盖' + ticketRidesUsed + '次乘车。',
-    ordinaryRides ? '另有' + ordinaryRides + '次使用普通乘车，按自然月及支付渠道计算优惠。' : '普通乘车优惠未影响该方案，因为所有乘车均由计次票覆盖。',
-    expiredRides ? expiredRides + '次票额在有效期内未使用并作废，票款仍计入现金支出。' : remainingRides ? '周期结束时仍有' + remainingRides + '次有效票额，票款已计入本周期支出。' : '计次票票额均已使用。',
-  ] : ['当前周期全部采用普通乘车，未购买计次票。']
-  return { totalCents: winner.cost, normalCents: baseline.totalCents, ticketSpendCents, ticketRidesUsed, ordinaryRides, expiredRides, remainingRides, tickets, dailyCosts: winner.rows, days: winner.rows.map((row) => ({ date: row.date, rides: row.rides, rideFaresCents: row.rideFaresCents, totalCents: row.totalCents, discountedRides: row.rideFaresCents.filter((amount) => amount > 0 && amount < fareCents).length })), rides: baseline.rides, explanation, approximate: false }
+  // Valid through the last date. An unused ride expires only after the expiry date.
+  const endDate = days[days.length - 1]?.date ?? ''
+  const settledTickets = tickets.map((ticket) => expirePass(ticket, endDate))
+  const expiredRides = settledTickets.reduce((sum, ticket) => sum + ticket.expiredRides, 0)
+  const remainingRides = settledTickets.reduce((sum, ticket) => sum + ticket.remainingRides, 0)
+  const ticketRidesUsed = tickets.reduce((sum, ticket) => sum + ticket.ridesUsed, 0)
+  const rides = days.reduce((sum, day) => sum + day.rides, 0)
+  return {
+    totalCents: winner.cost, normalCents, rides, ticketRidesUsed, ordinaryRides: rides - ticketRidesUsed,
+    ticketSpendCents: tickets.reduce((sum, ticket) => sum + ticket.priceCents, 0),
+    expiredRides, remainingRides, tickets: settledTickets, dailyCosts, approximate: false,
+    explanation: tickets.length ? [`${tickets.length} 张计次票覆盖 ${ticketRidesUsed} 次乘车，其余 ${rides - ticketRidesUsed} 次按普通乘车计费。`] : ['整个周期按普通乘车计费。'],
+    days: dailyCosts.map((row, i) => ({ date: row.date, rides: row.rides, rideFaresCents: row.rideFaresCents, totalCents: row.totalCents, discountedRides: discountedPerDay[i] })),
+  }
 }

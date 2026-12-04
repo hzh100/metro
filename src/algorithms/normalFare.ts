@@ -1,6 +1,8 @@
 import type { CommuteDay, FarePolicy, NormalFareResult, PaymentChannel } from '../types'
-function discountedFare(fareCents: number, rate: number, rounding: FarePolicy['rounding']): number {
-  const value = fareCents * rate / 10000
+export function ordinaryRideCharge(fareCents: number, gross: number, policy: FarePolicy): number {
+  if (gross < policy.thresholdCents) return fareCents
+  const { discountBasisPoints, rounding } = policy
+  const value = fareCents * discountBasisPoints / 10000
   return rounding === 'ceil' ? Math.ceil(value) : rounding === 'round' ? Math.round(value) : Math.floor(value)
 }
 export function simulateNormalFare(days: CommuteDay[], fareCents: number, defaultChannel: PaymentChannel, policy: FarePolicy): NormalFareResult {
@@ -10,7 +12,7 @@ export function simulateNormalFare(days: CommuteDay[], fareCents: number, defaul
     const rideFaresCents: number[] = []; let discountedRides = 0
     for (let ride = 0; ride < day.rides; ride += 1) {
       const discounted = gross >= policy.thresholdCents
-      const charge = discounted ? discountedFare(fareCents, policy.discountBasisPoints, policy.rounding) : fareCents
+      const charge = ordinaryRideCharge(fareCents, gross, policy)
       rideFaresCents.push(charge); if (discounted) discountedRides += 1; gross += fareCents
     }
     monthlyGross.set(key, gross)
