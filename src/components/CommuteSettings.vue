@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { CalendarRange, ChevronDown, Settings2, Ticket } from 'lucide-vue-next'
-import type { AppSettings } from '../types'
+import type { AppSettings, HolidayRecord } from '../types'
 import { addLocalDays, isLocalDate, localDateString } from '../utils/date'
 import { presets } from '../composables/useCommuteSettings'
 
-const props = defineProps<{ settings: AppSettings }>()
+const props = defineProps<{ settings: AppSettings; upcomingHoliday?: HolidayRecord }>()
 const emit = defineEmits<{ update: [changes: Partial<AppSettings>]; period: [changes: Partial<AppSettings>] }>()
 const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 
@@ -81,6 +81,11 @@ function toggleWeekday(day: number) {
     </div>
     <p class="period-note"><CalendarRange :size="16" /> {{ settings.startDate }} 至 {{ settings.endDate }} · {{ settings.calculationDays }} 天
       <button v-if="settings.startDate !== localDateString()" type="button" class="text-button" @click="emit('period', { startDate: localDateString() })">从今天开始</button>
+    </p>
+    <p v-if="upcomingHoliday" class="upcoming-holiday">
+      当前周期结束后，{{ upcomingHoliday.date }} 还有{{ upcomingHoliday.name }}假期。
+      <button v-if="settings.calculationDays <= 30 && upcomingHoliday.date <= addLocalDays(settings.startDate, 59)"
+        type="button" class="text-button" @click="emit('period', { periodMode: 'preset', calculationDays: 60 })">改算 60 天，比较节后支出</button>
     </p>
     <details class="advanced">
       <summary>支付方式与计算偏好 <ChevronDown :size="17" /></summary>

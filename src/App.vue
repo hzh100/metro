@@ -6,16 +6,15 @@ import CommuteSettings from './components/CommuteSettings.vue'
 import PolicyDialog from './components/PolicyDialog.vue'
 import ResultOverview from './components/ResultOverview.vue'
 import ResultDetails from './components/ResultDetails.vue'
-import { holidayInfo, useCommuteSettings } from './composables/useCommuteSettings'
+import { useCommuteSettings } from './composables/useCommuteSettings'
 import { useCommuteEstimate } from './composables/useCommuteEstimate'
 import { parseSettings } from './utils/storage'
 
-const { settings, days, storageWarning, setPeriod, updateDay, updateDays, replaceSettings, restore, clear } = useCommuteSettings()
+const { settings, days, upcomingHoliday, storageWarning, setPeriod, updateDay, updateDays, replaceSettings, restore, clear } = useCommuteSettings()
 const { result, pending, failed, retry } = useCommuteEstimate(() => ({
   days: days.value, fareCents: settings.singleFareCents, channel: settings.paymentChannel, target: settings.target,
 }))
 const totalRides = computed(() => days.value.reduce((sum, day) => sum + day.rides, 0))
-const holidayDays = computed(() => days.value.filter((day) => day.status === 'holiday' && day.rides === 0).length)
 const showPolicy = ref(false)
 const dataMenu = ref<HTMLDetailsElement>()
 const backupInput = ref<HTMLInputElement>()
@@ -96,13 +95,13 @@ function resetSettings(removeSavedData: boolean) {
       <p v-if="storageWarning" class="status-note" role="status">浏览器存储不可用，当前计划只在本页有效。</p>
       <div class="workspace">
         <div class="planner">
-          <CommuteSettings :settings="settings" @update="Object.assign(settings, $event)" @period="setPeriod" />
+          <CommuteSettings :settings="settings" :upcoming-holiday="upcomingHoliday" @update="Object.assign(settings, $event)" @period="setPeriod" />
           <CalendarPanel :days="days" :start-date="settings.startDate" :end-date="days[days.length - 1].date" :daily-trips="settings.dailyTrips"
-            :holiday-years="holidayInfo.map(({ year }) => year)" @day="updateDay" @batch="updateDays" />
+            @day="updateDay" @batch="updateDays" />
         </div>
         <ResultOverview :result="result" :pending="pending" :failed="failed" :ride-count="totalRides" :prefer-no-waste="settings.target === 'waste'" @retry="retry" @policy="showPolicy = true" />
       </div>
-      <ResultDetails v-if="result?.plan.rides" :result="result" :holiday-days="holidayDays" />
+      <ResultDetails v-if="result?.plan.rides" :result="result" />
       <footer class="page-footer"><span>个人通勤规划 · 按当前配置估算</span><button type="button" class="text-button" @click="showPolicy = true">政策与数据来源</button></footer>
     </main>
     <PolicyDialog :open="showPolicy" @close="showPolicy = false" />

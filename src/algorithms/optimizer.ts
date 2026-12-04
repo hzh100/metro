@@ -16,6 +16,7 @@ interface State {
   balance: number
   remaining: number
   validThrough: number
+  mustUseBeforeBreak: boolean
   expiredRides: number
   purchases: number
   step: Step | null
@@ -61,11 +62,15 @@ function costLimit(days: CommuteDay[], fareCents: number, channel: PaymentChanne
 export function optimizeCommute(
   days: CommuteDay[], fareCents: number, channel: PaymentChannel, policy: FarePolicy,
   passes: MetroPass[], target: Target = 'cost', mode: Mode = 'flexible',
+  noRideBreakDates: ReadonlySet<string> = new Set(),
 ): OptimizedPlan {
   const oneTicket = mode === 'one-ticket'
   const baseline = simulateNormalFare(days, fareCents, channel, policy)
   const monthlyRides = new Map<string, number>()
+  const ridesThrough: number[] = []
+  let scheduledRides = 0
   for (const day of days) {
+    ridesThrough.push(scheduledRides += day.rides)
     const month = day.date.slice(0, 7)
     monthlyRides.set(month, (monthlyRides.get(month) ?? 0) + day.rides)
   }
@@ -74,13 +79,17 @@ export function optimizeCommute(
   // suffice, and all counts at or above the discount threshold are interchangeable.
   const radix = Math.min(thresholdRides, Math.max(0, ...monthlyRides.values())) + 1
   const remainingRadix = 1 + Math.max(0, ...passes.map((pass) => pass.rides))
-  const ticketRadix = remainingRadix * (days.length + 1) * (oneTicket ? 2 : 1)
+  const breakDates = [...noRideBreakDates].sort()
+  const breakRadix = breakDates.length ? 2 : 1
+  const purchaseRadix = oneTicket ? 2 : 1
+  const ticketRadix = remainingRadix * (days.length + 1) * breakRadix * purchaseRadix
   const canUseNumericKey = Number.isSafeInteger(radix ** 3 * ticketRadix)
-  let states = [{ cost: 0, balance: 0, remaining: 0, validThrough: -1, expiredRides: 0, purchases: 0, step: null }] as State[]
+  let states = [{ cost: 0, balance: 0, remaining: 0, validThrough: -1, mustUseBeforeBreak: false, expiredRides: 0, purchases: 0, step: null }] as State[]
   let month = ''
   let monthChannels: PaymentChannel[] = []
   const ordinaryDiscount = ordinaryRideCharge(fareCents, policy.thresholdCents, policy)
-  const upperBound = oneTicket ? Infinity : costLimit(days, fareCents, channel, policy, passes, baseline.totalCents)
+  const upperBound = oneTicket ? Infinity : breakDates.length ? baseline.totalCents
+    : costLimit(days, fareCents, channel, policy, passes, baseline.totalCents)
   // Relax expiry and give every ordinary ride the maximum discount for a lower bound.
   const lowerBound = [0]
   for (let rides = 1; rides <= baseline.rides; rides += 1) {
@@ -89,6 +98,7 @@ export function optimizeCommute(
     lowerBound.push(cost)
   }
   let ridesAhead = baseline.rides
+  let nextBreak = 0
   for (const [dayIndex, day] of days.entries()) {
     if (!day.rides) continue
     const currentMonth = day.date.slice(0, 7)
@@ -100,22 +110,29 @@ export function optimizeCommute(
     const payWith = day.paymentChannel ?? channel
     if (!monthChannels.includes(payWith)) monthChannels.push(payWith)
     const channelUnit = radix ** monthChannels.indexOf(payWith)
+    while (nextBreak < breakDates.length && breakDates[nextBreak] <= day.date) nextBreak += 1
     const options = passes.map((pass) => {
       const expiry = addLocalDays(day.date, pass.validityDays - 1)
       let validThrough = dayIndex
-      while (validThrough + 1 < days.length && days[validThrough + 1].date <= expiry) validThrough += 1
-      let rides = 0
-      for (let i = dayIndex; i <= validThrough; i += 1) rides += days[i].rides
-      return { pass, validThrough, rides }
+      const breakDate = breakDates[nextBreak]
+      const mustUseBeforeBreak = breakDate !== undefined && breakDate <= expiry
+      while (validThrough + 1 < days.length && days[validThrough + 1].date <= expiry &&
+          (!mustUseBeforeBreak || days[validThrough + 1].date < breakDate)) validThrough += 1
+      const rides = ridesThrough[validThrough] - (ridesThrough[dayIndex - 1] ?? 0)
+      return { pass, validThrough, mustUseBeforeBreak, rides }
     })
     for (let ride = 0; ride < day.rides; ride += 1) {
       ridesAhead -= 1
       const next = new Map<number | string, State>()
-      const offer = (cost: number, balance: number, remaining: number, validThrough: number,
+      const processedRides = baseline.rides - ridesAhead
+      const offer = (cost: number, balance: number, remaining: number, validThrough: number, mustUseBeforeBreak: boolean,
         expiredRides: number, purchases: number, previous: Step | null, charge: number | null, discounted: boolean, purchase?: MetroPass) => {
         // Ordinary-only is a zero-waste plan. The upper bound also uses only fully used tickets.
         if (!oneTicket && ((target === 'waste' && expiredRides > 0) || cost + lowerBound[Math.max(0, ridesAhead - remaining)] > upperBound)) return
-        const ticketKey = ((validThrough + 1) * remainingRadix + remaining) * (oneTicket ? 2 : 1) + (oneTicket ? purchases : 0)
+        // Reject any path that can no longer use all remaining rides before the break.
+        if (mustUseBeforeBreak && remaining > ridesThrough[validThrough] - processedRides) return
+        const ticketState = ((validThrough + 1) * remainingRadix + remaining) * breakRadix + Number(mustUseBeforeBreak)
+        const ticketKey = ticketState * purchaseRadix + (oneTicket ? purchases : 0)
         const key = canUseNumericKey ? balance * ticketRadix + ticketKey : `${balance}|${ticketKey}`
         const existing = next.get(key)
         if (existing) {
@@ -123,7 +140,7 @@ export function optimizeCommute(
             : cost - existing.cost || expiredRides - existing.expiredRides
           if ((preferred || purchases - existing.purchases) >= 0) return
         }
-        next.set(key, { cost, balance, remaining, validThrough, expiredRides, purchases, step: { previous, charge, discounted, purchase } })
+        next.set(key, { cost, balance, remaining, validThrough, mustUseBeforeBreak, expiredRides, purchases, step: { previous, charge, discounted, purchase } })
       }
       for (const previous of states) {
         const { cost, step, purchases } = previous
@@ -136,17 +153,19 @@ export function optimizeCommute(
         const discounted = count >= thresholdRides
         const charge = discounted ? ordinaryDiscount : fareCents
         const afterPayment = count < radix - 1 ? balance + channelUnit : balance
-        offer(cost + charge, afterPayment, remaining, validThrough, unused, purchases, step, charge, discounted)
+        const mustUseBeforeBreak = !expired && previous.mustUseBeforeBreak
+        offer(cost + charge, afterPayment, remaining, validThrough, mustUseBeforeBreak, unused, purchases, step, charge, discounted)
         if (remaining) {
-          offer(cost, balance, remaining - 1, remaining === 1 ? -1 : validThrough, unused, purchases, step, null, false)
+          offer(cost, balance, remaining - 1, remaining === 1 ? -1 : validThrough, remaining > 1 && mustUseBeforeBreak, unused, purchases, step, null, false)
         } else if (!oneTicket || !purchases) {
           for (const option of options) {
             const { pass } = option
             const usable = Math.min(pass.rides, option.rides - ride)
+            if (option.mustUseBeforeBreak && usable < pass.rides) continue
             // Base fares bound the benefit from above. Paying normally can only increase later discounts.
             if (!oneTicket && (usable * fareCents <= pass.priceCents || (target === 'waste' && usable < pass.rides))) continue
             offer(cost + pass.priceCents, balance, pass.rides - 1, pass.rides === 1 ? -1 : option.validThrough,
-              unused, purchases + 1, step, null, false, pass)
+              pass.rides > 1 && option.mustUseBeforeBreak, unused, purchases + 1, step, null, false, pass)
           }
         }
       }

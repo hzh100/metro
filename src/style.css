@@ -90,6 +90,8 @@ legend { margin-bottom: 6px; padding: 0; }
 .period-note { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .text-button { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--accent); padding: 3px 0; text-align: left; }
 .text-button:hover { text-decoration: underline; }
+.upcoming-holiday, .holiday-result-note { color: var(--muted); font-size: .9rem; margin-top: 10px; }
+.upcoming-holiday .text-button { display: flex; }
 .advanced { border-top: 1px solid var(--line); margin-top: 14px; }
 .advanced > summary, .daily-row > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding-block: 8px; font-weight: 670; }
 .advanced[open] > summary > svg, .daily-row[open] > summary > svg { transform: rotate(180deg); }
@@ -102,7 +104,7 @@ legend { margin-bottom: 6px; padding: 0; }
 
 .calendar-toolbar, .month-control { display: flex; align-items: center; gap: 7px; }
 .calendar-toolbar { justify-content: space-between; flex-wrap: wrap; margin-bottom: 9px; }
-.month-control strong { text-align: center; min-width: 104px; font-variant-numeric: tabular-nums; }
+.month-control select { width: auto; min-width: 0; font-variant-numeric: tabular-nums; }
 .calendar-count { font-size: .88rem; color: var(--muted); }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .weekday-label { text-align: center; color: var(--muted); font-size: .86rem; }
@@ -118,7 +120,11 @@ legend { margin-bottom: 6px; padding: 0; }
 .day-makeup { color: #224994; background: #eaf1ff; border-color: #d5e2fc; }
 .manual-day { border-color: #8e9bd0; }
 .calendar-day.today { box-shadow: inset 0 0 0 1px currentColor; }
-.outside-date { color: #62758b; background: #f7f9fc; font-size: .9rem; }
+.outside-date:not(.day-holiday, .day-makeup) { color: #62758b; background: #f7f9fc; }
+.month-notices { list-style: none; display: grid; gap: 6px; margin: 10px 0 0; padding: 0; color: var(--muted); font-size: .9rem; }
+.month-notices li { display: flex; align-items: baseline; gap: 7px; }
+.notice-type { flex: none; padding: 1px 6px; border-radius: 5px; font-size: .82rem; font-weight: 650; }
+.calendar-outside-note { margin-top: 8px; }
 .calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 11px; margin-top: 10px; font-size: .84rem; color: var(--muted); }
 .calendar-legend span { display: inline-flex; gap: 5px; align-items: center; }
 .calendar-legend i { width: 8px; height: 8px; border-radius: 50%; }
@@ -144,7 +150,9 @@ legend { margin-bottom: 6px; padding: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 #result-details { margin-top: 18px; }
-.purchase-plan > h3 { font-size: 1.14rem; }
+.purchase-plan > h3, .holiday-comparison h3 { font-size: 1.14rem; }
+.holiday-comparison { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f9fbfd; }
+.holiday-breaks { margin-block: 7px; padding-inline-start: 20px; color: var(--muted); font-size: .9rem; }
 .ticket-list, .comparison-list, .usage-dates { list-style: none; margin: 12px 0 0; padding: 0; }
 .ticket-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ticket-card, .comparison-list li { min-width: 0; padding: 11px; border-radius: 12px; border: 1px solid var(--line); background: #f9fbfd; }
@@ -177,6 +185,7 @@ legend { margin-bottom: 6px; padding: 0; }
 .dialog-body { display: grid; gap: 12px; margin-top: 12px; }
 .policy-body h3 { font-size: 1.05rem; }
 .policy-body li, .policy-body article p { color: var(--muted); }
+.policy-body a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
 .policy-body ul { margin-block: 4px; padding-left: 20px; }
 .policy-alert { display: flex; align-items: flex-start; gap: 8px; color: #74421e; padding: 10px; border-radius: 9px; background: #fff2df; }
 
@@ -225,7 +234,7 @@ legend { margin-bottom: 6px; padding: 0; }
   .panel { padding: 10px; }
   .choice { font-size: .83rem; }
   .calendar-toolbar { gap: 2px; }
-  .month-control strong { min-width: 92px; font-size: .94rem; }
+  .month-control select { padding-inline: 6px; }
   .calendar-count { font-size: .78rem; }
   .daily-row > summary { gap: 5px; font-size: .88rem; }
 }

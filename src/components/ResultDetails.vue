@@ -6,9 +6,12 @@ import { formatMoney } from '../utils/currency'
 import { summarizePlan } from '../utils/planSummary'
 
 const CostChart = defineAsyncComponent(() => import('./CostChart.vue'))
-const props = defineProps<{ result: CommuteEstimate; holidayDays: number }>()
+const props = defineProps<{ result: CommuteEstimate }>()
 const comparisonOpen = ref(false)
 const dailyOpen = ref(false)
+const holidayAdvice = computed(() => props.result.holidayAdvice)
+const alternative = computed(() => holidayAdvice.value.alternative)
+const ordinaryTopUps = computed(() => alternative.value?.dailyCosts.filter((row) => row.ordinaryRides > 0) ?? [])
 const dailyRows = computed(() => {
   let cumulative = 0
   return props.result.plan.dailyCosts.map((row) => ({ ...row, cumulative: cumulative += row.totalCents }))
@@ -27,7 +30,7 @@ function differenceText(normal: number, cost: number) {
     </header>
     <section v-if="result.plan.tickets.length" class="purchase-plan" aria-labelledby="purchase-title">
       <h3 id="purchase-title">什么时候买票</h3>
-      <p>按计算出来的日期首次使用，整张票的价格当天计入支出。<template v-if="holidayDays">周期内含 {{ holidayDays }} 天未安排乘车的节假日，计算已计入这些停乘日期。</template></p>
+      <p>按标注日期首次使用，整张票的价格当天计入支出。</p>
       <ol class="ticket-list">
         <li v-for="(ticket, index) in result.plan.tickets" :key="`${ticket.passId}-${index}`" class="ticket-card">
           <div class="ticket-heading"><Ticket :size="19" /><div><strong>{{ ticket.name }}</strong><span>¥{{ formatMoney(ticket.priceCents) }}</span></div></div>
@@ -39,6 +42,32 @@ function differenceText(normal: number, cost: number) {
           </details>
         </li>
       </ol>
+    </section>
+    <section v-if="holidayAdvice.breaks.length" class="holiday-comparison" aria-labelledby="holiday-comparison-title">
+      <h3 id="holiday-comparison-title">假期怎么安排</h3>
+      <ul class="holiday-breaks">
+        <li v-for="period in holidayAdvice.breaks" :key="period.from">
+          {{ period.name }} · {{ period.from }}<template v-if="period.to !== period.from"> 至 {{ period.to }}</template> · {{ period.days }} 天不乘车
+        </li>
+      </ul>
+      <p v-if="holidayAdvice.idleDays" class="note">当前推荐有 {{ holidayAdvice.idleDays }} 个停乘日落在计次票还有剩余次数的有效期内。有效期按自然日计算。</p>
+      <p v-else-if="result.plan.tickets.length" class="note">按推荐日期启用，以上停乘日都不会占用仍有剩余次数的计次票有效期。</p>
+      <details v-if="alternative" class="advanced">
+        <summary>避开假期的购票与补票方案 <ChevronDown :size="17" /></summary>
+        <p>总支出 <strong>¥{{ formatMoney(alternative.totalCents) }}</strong> · {{ differenceText(result.plan.totalCents, alternative.totalCents) }}（相比当前推荐）</p>
+        <ul v-if="alternative.tickets.length" class="holiday-breaks">
+          <li v-for="(ticket, index) in alternative.tickets" :key="`${ticket.activationDate}-${index}`">
+            {{ ticket.activationDate }} 启用 {{ ticket.name }} · ¥{{ formatMoney(ticket.priceCents) }} · 用 {{ ticket.ridesUsed }} / {{ ticket.rides }} 次 · 有效至 {{ ticket.expiryDate }}
+          </li>
+        </ul>
+        <p v-else class="note">全程按次付费，无需买计次票。</p>
+        <details v-if="alternative.tickets.length && ordinaryTopUps.length" class="advanced">
+          <summary>按次付费的日期（共 {{ alternative.ordinaryRides }} 次） <ChevronDown :size="16" /></summary>
+          <ul class="usage-dates">
+            <li v-for="row in ordinaryTopUps" :key="row.date">{{ row.date }} · {{ row.ordinaryRides }} 次 · ¥{{ formatMoney(row.ordinaryCents) }}</li>
+          </ul>
+        </details>
+      </details>
     </section>
     <details class="advanced" @toggle="comparisonOpen = ($event.target as HTMLDetailsElement).open">
       <summary>对比普通乘车和各档计次票 <ChevronDown :size="17" /></summary>

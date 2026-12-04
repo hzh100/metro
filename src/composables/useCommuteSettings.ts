@@ -1,14 +1,10 @@
 import { computed, reactive, ref, watch } from 'vue'
-import holiday2026 from '../data/holidays/2026.json'
-import holiday2027 from '../data/holidays/2027.json'
+import { holidayRecords } from '../data/holidays'
 import { defaultFareCents } from '../data/farePolicy'
-import type { AppSettings, DayOverride, HolidayRecord } from '../types'
+import type { AppSettings, DayOverride } from '../types'
 import { addLocalDays, dayDistance, localDateString, resolveCommuteDays } from '../utils/date'
 import { clearSettings, loadSettings, saveSettings } from '../utils/storage'
 
-const holidayYears = [holiday2026, holiday2027]
-const holidayRecords = holidayYears.flatMap(({ records }) => records) as HolidayRecord[]
-export const holidayInfo = holidayYears.map(({ year, source, lastUpdated }) => ({ year, source, lastUpdated }))
 export const presets = [30, 60, 90] as const
 
 function defaultSettings(): AppSettings {
@@ -37,6 +33,11 @@ export function useCommuteSettings() {
 
   const days = computed(() => resolveCommuteDays(settings.startDate, settings.calculationDays,
     settings.commuteWeekdays, holidayRecords, settings.overrides, settings.dailyTrips))
+  const upcomingHoliday = computed(() => {
+    const end = settings.endDate ?? days.value[days.value.length - 1].date
+    const nearby = addLocalDays(end, 14)
+    return holidayRecords.find((record) => record.type === 'holiday' && record.date > end && record.date <= nearby)
+  })
   function setPeriod(changes: Partial<AppSettings>) {
     Object.assign(settings, normalizePeriod({ ...settings, ...changes }))
   }
@@ -60,5 +61,5 @@ export function useCommuteSettings() {
     storageWarning.value = !clearSettings()
     restore()
   }
-  return { settings, days, storageWarning, setPeriod, updateDay, updateDays, replaceSettings, restore, clear }
+  return { settings, days, upcomingHoliday, storageWarning, setPeriod, updateDay, updateDays, replaceSettings, restore, clear }
 }
